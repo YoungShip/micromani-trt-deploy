@@ -1,0 +1,46 @@
+{
+  "onnx": {
+    "siglip_b2": {
+      "mb": 374.79,
+      "export_s": 14.78
+    },
+    "vlm_prefix_135": {
+      "mb": 571.64,
+      "export_s": 13.81
+    },
+    "action_expert_step_135": {
+      "mb": 374.79,
+      "export_s": 9.75
+    }
+  },
+  "engines": {
+    "bf16": {
+      "siglip_b2": {
+        "mb": 376.48,
+        "build_s": 31.12
+      },
+      "vlm_prefix_135": {
+        "mb": 572.82,
+        "build_s": 34.85
+      },
+      "action_expert_step_135": {
+        "mb": 190.22,
+        "build_s": 39.16
+      }
+    },
+    "fp16": {
+      "siglip_b2": {
+        "mb": 189.37,
+        "build_s": 31.18
+      },
+      "vlm_prefix_135": {
+        "mb": 572.78,
+        "build_s": 55.95
+      },
+      "action_expert_step_135": {
+        "mb": 376.31,
+        "build_s": 76.79
+      }
+    }
+  }
+}

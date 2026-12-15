@@ -1,0 +1,221 @@
+{
+  "tensorrt": "10.7.0",
+  "results": [
+    {
+      "name": "T1_trt_bf16_stream",
+      "precision": "bf16",
+      "cuda_graph": false,
+      "load_time_s": 1.116,
+      "engine_disk_total_MB": 1139.53,
+      "vram_delta_MB": 1516,
+      "vram_total_used_MB": 2785.5,
+      "accuracy_vs_phase0_val10_50frames": {
+        "xyz_mean_abs_err_mm": 0.027015,
+        "xyz_p99_abs_err_mm": 0.161351,
+        "xyz_max_abs_err_mm": 0.408417,
+        "gripper_mean_abs_err_mm": 0.053541,
+        "gripper_max_abs_err_mm": 1.610426
+      },
+      "stages_ms": {
+        "h2d_pre": {
+          "n": 100,
+          "mean": 0.4298,
+          "std": 0.0739,
+          "p50": 0.4152,
+          "p95": 0.5598,
+          "p99": 0.6814,
+          "min": 0.3193,
+          "max": 0.7315
+        },
+        "siglip_trt": {
+          "n": 100,
+          "mean": 18.6724,
+          "std": 0.1557,
+          "p50": 18.646,
+          "p95": 18.9177,
+          "p99": 18.9584,
+          "min": 18.4197,
+          "max": 18.9686
+        },
+        "vlm_prefix_trt": {
+          "n": 100,
+          "mean": 4.0875,
+          "std": 0.1335,
+          "p50": 4.0561,
+          "p95": 4.384,
+          "p99": 4.5171,
+          "min": 3.8871,
+          "max": 4.5189
+        },
+        "denoise_10steps_trt": {
+          "n": 100,
+          "mean": 19.5296,
+          "std": 1.8973,
+          "p50": 19.3572,
+          "p95": 22.4757,
+          "p99": 23.725,
+          "min": 16.17,
+          "max": 25.342
+        },
+        "post_d2h": {
+          "n": 100,
+          "mean": 0.2483,
+          "std": 0.0918,
+          "p50": 0.2641,
+          "p95": 0.3807,
+          "p99": 0.4134,
+          "min": 0.042,
+          "max": 0.4819
+        },
+        "e2e_ms": {
+          "n": 100,
+          "mean": 43.0667,
+          "std": 1.9026,
+          "p50": 42.9767,
+          "p95": 46.1514,
+          "p99": 47.2901,
+          "min": 39.4199,
+          "max": 48.5498
+        }
+      },
+      "fps_p50": 23.27
+    },
+    {
+      "name": "T2_trt_bf16_cudagraph",
+      "precision": "bf16",
+      "cuda_graph": true,
+      "load_time_s": 1.109,
+      "engine_disk_total_MB": 1139.53,
+      "vram_delta_MB": 1480,
+      "vram_total_used_MB": 2829.5,
+      "accuracy_vs_phase0_val10_50frames": {
+        "xyz_mean_abs_err_mm": 0.027015,
+        "xyz_p99_abs_err_mm": 0.161351,
+        "xyz_max_abs_err_mm": 0.408417,
+        "gripper_mean_abs_err_mm": 0.053541,
+        "gripper_max_abs_err_mm": 1.610426
+      },
+      "stages_ms": {
+        "e2e_ms": {
+          "n": 100,
+          "mean": 31.7744,
+          "std": 0.1464,
+          "p50": 31.7502,
+          "p95": 32.0332,
+          "p99": 32.1706,
+          "min": 31.4845,
+          "max": 32.1772
+        }
+      },
+      "fps_p50": 31.5
+    },
+    {
+      "name": "T3_trt_fp16_stream",
+      "precision": "fp16",
+      "cuda_graph": false,
+      "load_time_s": 1.067,
+      "engine_disk_total_MB": 1138.45,
+      "vram_delta_MB": 1222,
+      "vram_total_used_MB": 2613.5,
+      "accuracy_vs_phase0_val10_50frames": {
+        "xyz_mean_abs_err_mm": 0.02677,
+        "xyz_p99_abs_err_mm": 0.16507,
+        "xyz_max_abs_err_mm": 0.374454,
+        "gripper_mean_abs_err_mm": 0.044059,
+        "gripper_max_abs_err_mm": 1.34109
+      },
+      "stages_ms": {
+        "h2d_pre": {
+          "n": 100,
+          "mean": 0.5335,
+          "std": 0.0938,
+          "p50": 0.5134,
+          "p95": 0.7279,
+          "p99": 0.8329,
+          "min": 0.3767,
+          "max": 0.8332
+        },
+        "siglip_trt": {
+          "n": 100,
+          "mean": 5.5924,
+          "std": 0.0322,
+          "p50": 5.5839,
+          "p95": 5.6447,
+          "p99": 5.7107,
+          "min": 5.5511,
+          "max": 5.7996
+        },
+        "vlm_prefix_trt": {
+          "n": 100,
+          "mean": 3.9543,
+          "std": 0.0975,
+          "p50": 3.9363,
+          "p95": 4.1071,
+          "p99": 4.1635,
+          "min": 3.7919,
+          "max": 4.5578
+        },
+        "denoise_10steps_trt": {
+          "n": 100,
+          "mean": 46.2553,
+          "std": 1.6579,
+          "p50": 46.0856,
+          "p95": 48.9925,
+          "p99": 52.085,
+          "min": 43.2026,
+          "max": 52.5947
+        },
+        "post_d2h": {
+          "n": 100,
+          "mean": 0.0988,
+          "std": 0.0422,
+          "p50": 0.0892,
+          "p95": 0.1644,
+          "p99": 0.2098,
+          "min": 0.0292,
+          "max": 0.3199
+        },
+        "e2e_ms": {
+          "n": 100,
+          "mean": 56.5647,
+          "std": 1.6491,
+          "p50": 56.3305,
+          "p95": 59.2888,
+          "p99": 62.5311,
+          "min": 53.6675,
+          "max": 62.8235
+        }
+      },
+      "fps_p50": 17.75
+    },
+    {
+      "name": "T4_trt_fp16_cudagraph",
+      "precision": "fp16",
+      "cuda_graph": true,
+      "load_time_s": 1.069,
+      "engine_disk_total_MB": 1138.45,
+      "vram_delta_MB": 1248,
+      "vram_total_used_MB": 2619.5,
+      "accuracy_vs_phase0_val10_50frames": {
+        "xyz_mean_abs_err_mm": 0.02677,
+        "xyz_p99_abs_err_mm": 0.16507,
+        "xyz_max_abs_err_mm": 0.374454,
+        "gripper_mean_abs_err_mm": 0.044059,
+        "gripper_max_abs_err_mm": 1.34109
+      },
+      "stages_ms": {
+        "e2e_ms": {
+          "n": 100,
+          "mean": 23.4196,
+          "std": 0.093,
+          "p50": 23.4229,
+          "p95": 23.5468,
+          "p99": 23.5787,
+          "min": 23.2142,
+          "max": 23.6949
+        }
+      },
+      "fps_p50": 42.69
+    }
+  ]
+}

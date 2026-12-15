@@ -1,0 +1,145 @@
+{
+  "tensorrt": "10.7.0",
+  "results": [
+    {
+      "name": "T5_hybrid_fp32norm_stream",
+      "siglip": "siglip_b2_fp16.plan",
+      "vlm_prefix": "vlm_prefix_135_fp16_fp32norm.plan",
+      "action_expert": "action_expert_step_135_bf16.plan",
+      "cuda_graph": false,
+      "load_time_s": 0.97,
+      "engine_disk_total_MB": 666.79,
+      "vram_delta_MB": 770,
+      "accuracy_vs_phase0_val10_50frames": {
+        "xyz_mean_abs_err_mm": 0.028732,
+        "xyz_p99_abs_err_mm": 0.176451,
+        "xyz_max_abs_err_mm": 0.421412,
+        "gripper_mean_abs_err_mm": 0.051992,
+        "gripper_max_abs_err_mm": 1.555788
+      },
+      "stages_ms": {
+        "h2d_pre": {
+          "n": 100,
+          "mean": 0.4358,
+          "std": 0.098,
+          "p50": 0.4092,
+          "p95": 0.5898,
+          "p99": 0.8217,
+          "min": 0.3297,
+          "max": 1.0088
+        },
+        "siglip_trt": {
+          "n": 100,
+          "mean": 5.5386,
+          "std": 0.0362,
+          "p50": 5.5306,
+          "p95": 5.5961,
+          "p99": 5.6618,
+          "min": 5.4989,
+          "max": 5.6771
+        },
+        "vlm_prefix_trt": {
+          "n": 100,
+          "mean": 2.2224,
+          "std": 0.1976,
+          "p50": 2.1745,
+          "p95": 2.5006,
+          "p99": 2.9962,
+          "min": 1.9251,
+          "max": 3.0925
+        },
+        "denoise_10steps_trt": {
+          "n": 100,
+          "mean": 17.9311,
+          "std": 1.3059,
+          "p50": 17.9487,
+          "p95": 20.1264,
+          "p99": 20.7359,
+          "min": 15.23,
+          "max": 21.1323
+        },
+        "post_d2h": {
+          "n": 100,
+          "mean": 0.2571,
+          "std": 0.1264,
+          "p50": 0.2625,
+          "p95": 0.4483,
+          "p99": 0.6021,
+          "min": 0.0415,
+          "max": 1.0249
+        },
+        "e2e_ms": {
+          "n": 100,
+          "mean": 26.4896,
+          "std": 1.3755,
+          "p50": 26.4186,
+          "p95": 28.8305,
+          "p99": 29.3534,
+          "min": 23.5071,
+          "max": 29.6019
+        }
+      },
+      "fps_p50": 37.85
+    },
+    {
+      "name": "T6_hybrid_fp32norm_graph",
+      "siglip": "siglip_b2_fp16.plan",
+      "vlm_prefix": "vlm_prefix_135_fp16_fp32norm.plan",
+      "action_expert": "action_expert_step_135_bf16.plan",
+      "cuda_graph": true,
+      "load_time_s": 0.775,
+      "engine_disk_total_MB": 666.79,
+      "vram_delta_MB": 776,
+      "accuracy_vs_phase0_val10_50frames": {
+        "xyz_mean_abs_err_mm": 0.028732,
+        "xyz_p99_abs_err_mm": 0.176451,
+        "xyz_max_abs_err_mm": 0.421412,
+        "gripper_mean_abs_err_mm": 0.051992,
+        "gripper_max_abs_err_mm": 1.555788
+      },
+      "stages_ms": {
+        "e2e_ms": {
+          "n": 100,
+          "mean": 16.0862,
+          "std": 0.0875,
+          "p50": 16.0679,
+          "p95": 16.2698,
+          "p99": 16.3024,
+          "min": 15.9511,
+          "max": 16.3109
+        }
+      },
+      "fps_p50": 62.24
+    },
+    {
+      "name": "T7_hybrid_safevlm_graph",
+      "siglip": "siglip_b2_fp16.plan",
+      "vlm_prefix": "vlm_prefix_135_fp16.plan",
+      "action_expert": "action_expert_step_135_bf16.plan",
+      "cuda_graph": true,
+      "load_time_s": 1.009,
+      "engine_disk_total_MB": 952.37,
+      "vram_delta_MB": 1024,
+      "accuracy_vs_phase0_val10_50frames": {
+        "xyz_mean_abs_err_mm": 0.02816,
+        "xyz_p99_abs_err_mm": 0.17473,
+        "xyz_max_abs_err_mm": 0.466192,
+        "gripper_mean_abs_err_mm": 0.051413,
+        "gripper_max_abs_err_mm": 1.437142
+      },
+      "stages_ms": {
+        "e2e_ms": {
+          "n": 100,
+          "mean": 18.2096,
+          "std": 0.1563,
+          "p50": 18.1893,
+          "p95": 18.3375,
+          "p99": 19.058,
+          "min": 18.0652,
+          "max": 19.1585
+        }
+      },
+      "fps_p50": 54.98
+    }
+  ]
+}

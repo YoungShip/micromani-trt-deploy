@@ -1,0 +1,40 @@
+# Model weights, serialized engines, and datasets (never commit binaries)
+*.onnx
+*.onnx.data
+*.plan
+*.engine
+*.trt
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.bin
+*.npz
+*.npy
+*.calib
+*.h5
+
+# Profiling captures
+*.nsys-rep
+*.qdrep
+*.sqlite
+*.ncu-rep
+
+# Build & virtual environments
+build/
+cpp/build/
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.egg-info/
+third_party/
+artifacts/
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
