@@ -1,0 +1,145 @@
+{
+  "gpu": "Orin",
+  "tensorrt": "10.3.0",
+  "torch": "2.5.0a0+872d972e41.nv24.08",
+  "build_times": {
+    "siglip_b2_fp16": {
+      "size_mb": 188.85,
+      "build_s": 46.76
+    },
+    "action_expert_step_135_bf16": {
+      "size_mb": 190.02,
+      "build_s": 88.36
+    },
+    "vlm_prefix_135_fp16_fp32norm": {
+      "size_mb": 287.02,
+      "build_s": 94.63
+    }
+  },
+  "results": [
+    {
+      "name": "O1_orin_hybrid_fp32norm_stream",
+      "gpu": "Orin",
+      "siglip": "siglip_b2_fp16.plan",
+      "vlm_prefix": "vlm_prefix_135_fp16_fp32norm.plan",
+      "action_expert": "action_expert_step_135_bf16.plan",
+      "cuda_graph": false,
+      "load_time_s": 0.657,
+      "engine_disk_total_MB": 665.89,
+      "vram_delta_MB": 7.22,
+      "accuracy_vs_phase0_val10_50frames": {
+        "xyz_mean_abs_err_mm": 0.030442,
+        "xyz_p99_abs_err_mm": 0.188812,
+        "xyz_max_abs_err_mm": 1.133522,
+        "gripper_mean_abs_err_mm": 0.056122,
+        "gripper_max_abs_err_mm": 2.264218
+      },
+      "stages_ms": {
+        "h2d_pre": {
+          "n": 100,
+          "mean": 0.8283,
+          "std": 0.0327,
+          "p50": 0.8245,
+          "p95": 0.836,
+          "p99": 0.8639,
+          "min": 0.8085,
+          "max": 1.1459
+        },
+        "siglip_trt": {
+          "n": 100,
+          "mean": 20.9736,
+          "std": 0.0489,
+          "p50": 20.9714,
+          "p95": 21.0022,
+          "p99": 21.039,
+          "min": 20.9138,
+          "max": 21.4146
+        },
+        "vlm_prefix_trt": {
+          "n": 100,
+          "mean": 5.0961,
+          "std": 0.0044,
+          "p50": 5.096,
+          "p95": 5.1037,
+          "p99": 5.1055,
+          "min": 5.0869,
+          "max": 5.1097
+        },
+        "denoise_10steps_trt": {
+          "n": 100,
+          "mean": 26.8195,
+          "std": 0.0878,
+          "p50": 26.8023,
+          "p95": 26.8239,
+          "p99": 27.1625,
+          "min": 26.7774,
+          "max": 27.4476
+        },
+        "post_d2h": {
+          "n": 100,
+          "mean": 0.0345,
+          "std": 0.0024,
+          "p50": 0.034,
+          "p95": 0.04,
+          "p99": 0.0406,
+          "min": 0.0315,
+          "max": 0.0408
+        },
+        "e2e_ms": {
+          "n": 100,
+          "mean": 53.9101,
+          "std": 0.1283,
+          "p50": 53.8607,
+          "p95": 54.166,
+          "p99": 54.3307,
+          "min": 53.7576,
+          "max": 54.6512
+        }
+      },
+      "fps_p50": 18.57,
+      "tegrastats_samples": []
+    },
+    {
+      "name": "O2_orin_hybrid_fp32norm_graph",
+      "gpu": "Orin",
+      "siglip": "siglip_b2_fp16.plan",
+      "vlm_prefix": "vlm_prefix_135_fp16_fp32norm.plan",
+      "action_expert": "action_expert_step_135_bf16.plan",
+      "cuda_graph": true,
+      "load_time_s": 0.575,
+      "engine_disk_total_MB": 665.89,
+      "vram_delta_MB": -3.06,
+      "accuracy_vs_phase0_val10_50frames": {
+        "xyz_mean_abs_err_mm": 0.030442,
+        "xyz_p99_abs_err_mm": 0.188812,
+        "xyz_max_abs_err_mm": 1.133522,
+        "gripper_mean_abs_err_mm": 0.056122,
+        "gripper_max_abs_err_mm": 2.264218
+      },
+      "stages_ms": {
+        "e2e_ms": {
+          "n": 100,
+          "mean": 47.4921,
+          "std": 0.2632,
+          "p50": 47.425,
+          "p95": 47.6389,
+          "p99": 48.7475,
+          "min": 47.3093,
+          "max": 49.3214
+        }
+      },
+      "fps_p50": 21.09,
+      "tegrastats_samples": [
+        "12-18-2026 01:01:35 RAM 8840/62828MB (lfb 4x4MB) SWAP 0/31414MB (cached 0MB) CPU [2%@729,3%@729,3%@729,1%@729,1%@729,8%@729,1%@729,2%@729,3%@729,3%@729,5%@1267,3%@1267] GR3D_FREQ 99% cpu@40.406C soc2@36.843C soc0@36.937C gpu@40.843C tj@40.843C soc1@35.718C VDD_GPU_SOC 33854mW/33854mW VDD_CPU_CV 376mW/376mW VIN_SYS_5V0 8406mW/8406mW",
+        "12-18-2026 01:01:35 RAM 8840/62828MB (lfb 4x4MB) SWAP 0/31414MB (cached 0MB) CPU [5%@2201,1%@2201,3%@2201,1%@2201,0%@729,3%@729,2%@729,2%@729,3%@729,0%@729,4%@729,1%@729] GR3D_FREQ 99% cpu@40.406C soc2@36.968C soc0@36.937C gpu@41.062C tj@41.062C soc1@35.812C VDD_GPU_SOC 34216mW/34035mW VDD_CPU_CV 376mW/376mW VIN_SYS_5V0 8825mW/8616mW",
+        "12-18-2026 01:01:36 RAM 8840/62828MB (lfb 4x4MB) SWAP 0/31414MB (cached 0MB) CPU [1%@729,1%@729,0%@729,0%@729,1%@729,4%@729,0%@729,0%@729,4%@729,2%@729,7%@729,4%@729] GR3D_FREQ 99% cpu@40.562C soc2@37.156C soc0@37.312C gpu@40.781C tj@40.781C soc1@35.875C VDD_GPU_SOC 34968mW/34346mW VDD_CPU_CV 376mW/376mW VIN_SYS_5V0 9028mW/8753mW",
+        "12-18-2026 01:01:36 RAM 8840/62828MB (lfb 4x4MB) SWAP 0/31414MB (cached 0MB) CPU [4%@2201,3%@2201,3%@2201,2%@2201,1%@729,5%@729,2%@729,1%@729,3%@729,1%@729,2%@729,2%@729] GR3D_FREQ 99% cpu@40.593C soc2@37.156C soc0@37.312C gpu@41.25C tj@41.25C soc1@35.875C VDD_GPU_SOC 34592mW/34408mW VDD_CPU_CV 376mW/376mW VIN_SYS_5V0 9028mW/8822mW",
+        "12-18-2026 01:01:37 RAM 8840/62828MB (lfb 4x4MB) SWAP 0/31414MB (cached 0MB) CPU [0%@729,0%@729,0%@729,1%@729,2%@729,2%@729,0%@729,3%@729,2%@729,4%@729,4%@729,7%@729] GR3D_FREQ 99% cpu@40.781C soc2@37.25C soc0@37.406C gpu@41.218C tj@41.218C soc1@36C VDD_GPU_SOC 34968mW/34520mW VDD_CPU_CV 376mW/376mW VIN_SYS_5V0 9028mW/8863mW",
+        "12-18-2026 01:01:37 RAM 8840/62828MB (lfb 4x4MB) SWAP 0/31414MB (cached 0MB) CPU [9%@729,2%@729,3%@729,0%@729,2%@729,3%@729,5%@729,2%@729,5%@729,5%@729,2%@729,7%@729] GR3D_FREQ 99% cpu@41.062C soc2@37.343C soc0@37.281C gpu@40.718C tj@41.062C soc1@36C VDD_GPU_SOC 34606mW/34534mW VDD_CPU_CV 376mW/376mW VIN_SYS_5V0 9028mW/8891mW",
+        "12-18-2026 01:01:38 RAM 8841/62828MB (lfb 4x4MB) SWAP 0/31414MB (cached 0MB) CPU [0%@729,0%@729,2%@729,0%@729,0%@729,0%@729,0%@729,0%@729,4%@729,1%@729,0%@729,2%@729] GR3D_FREQ 99% cpu@40.906C soc2@37.5C soc0@37.5C gpu@41.593C tj@41.593C soc1@36.093C VDD_GPU_SOC 35344mW/34650mW VDD_CPU_CV 376mW/376mW VIN_SYS_5V0 9028mW/8910mW",
+        "12-18-2026 01:01:38 RAM 8841/62828MB (lfb 4x4MB) SWAP 0/31414MB (cached 0MB) CPU [0%@2201,2%@2201,1%@2201,5%@2201,1%@883,1%@883,3%@883,2%@883,2%@729,2%@729,7%@729,0%@729] GR3D_FREQ 99% cpu@41.156C soc2@37.562C soc0@37.593C gpu@41.656C tj@41.656C soc1@36.156C VDD_GPU_SOC 34592mW/34643mW VDD_CPU_CV 376mW/376mW VIN_SYS_5V0 8926mW/8912mW",
+        "12-18-2026 01:01:39 RAM 8841/62828MB (lfb 4x4MB) SWAP 0/31414MB (cached 0MB) CPU [3%@729,3%@729,1%@729,1%@729,2%@729,3%@729,2%@729,5%@729,5%@729,5%@729,3%@729,5%@729] GR3D_FREQ 99% cpu@41.187C soc2@37.687C soc0@37.656C gpu@41.812C tj@41.812C soc1@36.25C VDD_GPU_SOC 34968mW/34679mW VDD_CPU_CV 376mW/376mW VIN_SYS_5V0 8926mW/8914mW"
+      ]
+    }
+  ]
+}

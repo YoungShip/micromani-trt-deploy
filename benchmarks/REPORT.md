@@ -1,17 +1,19 @@
-# MicroMani PLR-v4 Edge TensorRT 10.7 & CUDA Acceleration Benchmark Report
+# MicroMani PLR-v4 Dual-Platform TensorRT 10.x & CUDA Benchmark Report
 
-> **Date**: 2026-12-16  
-> **Hardware**: NVIDIA GeForce RTX 3090 (24 GiB, Ampere SM 8.6, Driver 560.94, Windows x64)  
-> **Toolchain**: TensorRT 10.7.0.23 (CUDA 12.6), CUDA Toolkit 12.1 (`nvcc` SM 8.6), VS 2022 MSVC 14.40 (C++17), PyTorch 2.10.0+cu126, ONNX Runtime 1.23.2 (CUDA EP), Nsight Systems 2023.1.2  
+> **Dates**: 2026-12-16 (RTX 3090) & 2026-12-17 (Jetson AGX Orin)  
+> **Platform 1 (Workstation IPC)**: NVIDIA GeForce RTX 3090 (24 GiB, Ampere SM 8.6, Driver 560.94, Windows x64), TensorRT `10.7.0.23` (CUDA 12.6), CUDA Toolkit 12.1 (`nvcc` SM 8.6), VS 2022 MSVC 14.40 (C++17), PyTorch `2.10.0+cu126`, ONNX Runtime `1.23.2`, Nsight Systems `2023.1.2`  
+> **Platform 2 (Embedded Edge SoC)**: NVIDIA Jetson AGX Orin Developer Kit (64 GB Unified LPDDR5, Ampere SM 8.7, `MAXN` mode, Ubuntu 22.04.5 LTS aarch64, L4T R36.5.0), TensorRT `10.3.0`, CUDA `12.6` (`nvcc 12.6.68` SM 8.7), GCC `11.4.0` (C++17), CMake `3.22.1`, PyTorch `2.5.0a0+872d972e41.nv24.08`  
 > **Evaluation Scope**: **Offline GPU inference & numerical parity benchmark only** — zero live robot arm/gripper actuation.  
-> **Evaluation Data**:
+> **Evaluation Data** (identical across both platforms):
 > - `val10_frames.npz`: 50 real frames sampled evenly across 10 held-out validation episodes (2,500 action steps for `B-rel`)
 > - `plr_check.npz`: Training-vs-deploy golden verification crops (6 for `E`, 6 for `C`)
 > - `calib_wrist_200.npz`: 200 wrist-camera frames strictly from disjoint training episodes (zero overlap with `val10`) for INT8 PTQ calibration
 
 ---
 
-## 1. Executive Summary
+## 1. Dual-Platform Executive Summary
+
+### 1.1 Platform 1 — RTX 3090 (Windows x64, SM 8.6, TensorRT 10.7)
 
 | Model / Pipeline | Baseline (PyTorch Eager) | Optimized Implementation | P50 Latency | P99 Latency | Throughput | Speedup | VRAM / DevMem | Accuracy vs PyTorch Baseline |
 |---|---:|---|---:|---:|---:|---:|---:|---|
@@ -21,9 +23,21 @@
 | **`C`** (INT8 PTQ) | 4.295 ms | **C++17 TRT INT8 PTQ + Fused CUDA + Graph** | **0.226 ms** | **0.401 ms** | **4,425 Hz** | **19.0x** | 11.6 MB eng / 0.6 MB dev | `val10` 49/50 verdict match, max Δp 0.0527 |
 | **`B-rel`** (SmolVLA 403M, 10-step Flow Matching) | 511.07 ms (P99 587.27 ms, 1.96 Hz) | **Hybrid TRT 10.7 (SigLIP FP16 + VLM FP16/BF16 FP32-RMSNorm + Expert BF16) + Full CUDA Graph** | **16.07 ms** | **16.30 ms** | **62.2 Hz** | **31.8x** | **776 MB** (-30.5% vs 1,116 MB; load 77.94s → **0.78s**) | `val10` 50f (2,500 steps) `xyz` mean **28.7 μm**, P99 **0.177 mm**, max **0.421 mm** |
 
+### 1.2 Platform 2 — Jetson AGX Orin 64 GB (Linux aarch64, SM 8.7, TensorRT 10.3, `MAXN`)
+
+| Model / Pipeline | Orin Native Baseline | Optimized Implementation | P50 Latency | P99 Latency | Throughput | Speedup (Same-HW) | Engine / Telemetry | Accuracy vs Phase 0 PyTorch Ref |
+|---|---:|---|---:|---:|---:|---:|---|---|
+| **`E`** (`eye_img_state`) | 6.458 ms (P99 6.972 ms) | **C++17 TRT 10.3 FP16 + Fused CUDA Kernel + Graph** | **1.008 ms** | **1.066 ms** | **993 Hz** | **6.41x** | 21.9 MB eng / 2.25 MB dev | `val10` mean **0.47 μm**, max **3.69 μm** |
+| **`E`** (INT8 + FP32 Head) | 6.458 ms | **C++17 TRT 10.3 INT8 PTQ (FP32 head) + Fused CUDA + Graph** | **0.822 ms** | **0.848 ms** | **1,216 Hz** | **7.85x** | 11.5 MB eng / 0.56 MB dev | `val10` mean 13.0 μm, max 82.4 μm |
+| **`C`** (`confirm_full`) | 6.106 ms (P99 6.943 ms) | **C++17 TRT 10.3 FP16 + Fused CUDA Kernel + Graph** | **0.992 ms** | **1.042 ms** | **1,008 Hz** | **6.15x** | 21.6 MB eng / 2.25 MB dev | `val10` **50/50 (100%)** verdict match, max Δp 0.0068 |
+| **`C`** (INT8 PTQ) | 6.106 ms | **C++17 TRT 10.3 INT8 PTQ + Fused CUDA + Graph** | **0.804 ms** | **1.121 ms** | **1,244 Hz** | **7.60x** | 11.1 MB eng / 0.56 MB dev | `val10` 49/50 verdict match, max Δp 0.0528 |
+| **`B-rel`** (SmolVLA 403M, 10-step Flow Matching) | *(Zero HF/LeRobot stack on edge)* | **Hybrid TRT 10.3 (SigLIP FP16 + VLM FP16/BF16 FP32-RMSNorm + Expert BF16) + Full CUDA Graph** | **47.43 ms** | **48.75 ms** | **21.09 Hz** | **-11.9% vs Stream** *(53.86 ms)* | **665.9 MB** `.plan` (**0.58 s** load); `GR3D 99%`, `~41°C`, `~34.7 W` GPU+SoC | `val10` 50f (2,500 steps) `xyz` mean **30.4 μm**, P99 **0.189 mm**, max **1.134 mm** |
+
+> **Methodology Note**: We strictly avoid cross-hardware speedup ratios (e.g., never dividing RTX 3090 PyTorch latency by Orin TRT latency). Orin speedups for `E` (`6.41x`) and `C` (`6.15x`) compare against Orin's own native PyTorch baseline ([`orin_phase0_ec_pytorch.json`](./orin_phase0_ec_pytorch.json)); for SmolVLA on Orin, we deploy zero HuggingFace/LeRobot dependencies and report absolute edge latency (`47.43 ms / 21.09 Hz`) and Stream-vs-Graph gain.
+
 ---
 
-## 2. Phase 0: Baseline Profiling & Nsight Systems Root-Cause Analysis
+## 2. Phase 0: Baseline Profiling & Nsight Systems Root-Cause Analysis (RTX 3090)
 
 Measured with [`scripts/profile_phase0.py`](../scripts/profile_phase0.py) (decomposed forward verified `0.000000` max abs diff against official `policy.predict_action_chunk`) and captured via `nsys profile --trace=cuda,nvtx`:
 
@@ -45,14 +59,14 @@ Measured with [`scripts/profile_phase0.py`](../scripts/profile_phase0.py) (decom
 
 ---
 
-## 3. Phase 1: Pure C++17 TensorRT 10.7 + Fused CUDA Kernel for `E` & `C`
+## 3. Phase 1: Pure C++17 TensorRT 10.x + Fused CUDA Kernel for `E` & `C`
 
-Zero-Python C++17 executable ([`cpp/`](../cpp/), CMake + Ninja, MSVC 14.40 + CUDA 12.1 `sm_86`, TensorRT 10.7 `IBuilder`/`IRuntime`/`enqueueV3`):
-- **Fused CUDA Kernel ([`cpp/preprocess_kernel.cu`](../cpp/preprocess_kernel.cu))**: `32×8` warp-aligned 2D thread block fusing ROI crop `(252, 204, 256, 192)` from raw `480×640×3 uint8` RGB + precomputed FMA ImageNet normalization `fmaf(v, 1/(255*std), -mean/std)` + coalesced planar `HWC → NCHW` into **31–35 μs** (vs `393 μs` CPU crop + 4 eager PyTorch GPU ops = **12.7x faster**).
-- **Async Pipeline & CUDA Graph ([`cpp/trt_engine.hpp`](../cpp/trt_engine.hpp))**: Pinned Host Memory (`cudaMallocHost`), dedicated non-blocking `cudaStream_t`, TensorRT 10.7 `setTensorAddress` + `enqueueV3`, and full-chain CUDA Graph capture (`H2D + fused kernel + enqueueV3 + D2H` in 1 launch).
+Zero-Python C++17 executable ([`cpp/`](../cpp/)) compiled natively on both Windows x64 (MSVC 14.40 + CUDA 12.1 `sm_86` + TRT 10.7) and Linux aarch64 (GCC 11.4 + CUDA 12.6 `sm_87` + TRT 10.3):
+- **Fused CUDA Kernel ([`cpp/preprocess_kernel.cu`](../cpp/preprocess_kernel.cu))**: `32×8` warp-aligned 2D thread block fusing ROI crop `(252, 204, 256, 192)` from raw `480×640×3 uint8` RGB + precomputed FMA ImageNet normalization `fmaf(v, 1/(255*std), -mean/std)` + coalesced planar `HWC → NCHW` in **31–35 μs** on RTX 3090 (**12.7x** vs `393 μs` PyTorch) and **26–27 μs** on Jetson AGX Orin (**14.8–15.8x** vs `378–432 μs` Orin PyTorch).
+- **Async Pipeline & CUDA Graph ([`cpp/trt_engine.hpp`](../cpp/trt_engine.hpp))**: Pinned Host Memory (`cudaMallocHost`), dedicated non-blocking `cudaStream_t`, TensorRT 10 `setTensorAddress` + `enqueueV3`, and full-chain CUDA Graph capture (`H2D + fused kernel + enqueueV3 + D2H` in 1 launch).
 - **INT8 PTQ Calibrator ([`cpp/int8_calibrator.hpp`](../cpp/int8_calibrator.hpp))**: Custom `IInt8EntropyCalibrator2` calibrated on 200 disjoint training wrist-camera frames using the same fused CUDA kernel.
 
-### 3.1 `E` & `C` Full Precision/Latency Matrix (50 warmup, 500 iters; [`phase1_cpp_ec.json`](./phase1_cpp_ec.json))
+### 3.1 RTX 3090 Full Precision/Latency Matrix (50 warmup, 500 iters; [`phase1_cpp_ec.json`](./phase1_cpp_ec.json))
 | Model | Precision | Engine / DevMem | `plr_check` Max Err | `val10` (50f) Mean / Max Err | Stream P50 (P99) | **Graph P50 (P99)** | Speedup |
 |---|---|---:|---:|---|---:|---:|---:|
 | `E` | PyTorch FP32/TF32 | 45.3 / 61.6 MB | 0.00024 mm | Ref | 4.579 (6.802) ms | — | 1.0x |
@@ -65,23 +79,38 @@ Zero-Python C++17 executable ([`cpp/`](../cpp/), CMake + Ninja, MSVC 14.40 + CUD
 | **`C`** | **C++ TRT FP16 (Recommended)** | **22.1 / 2.6 MB** | **0.00001** | **0.00033 / 0.00929 (50/50)** | 0.448 (1.479) ms | **0.287 (0.438) ms** | **15.0x** |
 | `C` | C++ TRT INT8 PTQ | 11.6 / 0.6 MB | 0.00001 | 0.00336 / 0.05272 (49/50) | 0.390 (1.012) ms | **0.226 (0.401) ms** | 19.0x |
 
-**Engineering Trade-Off**: CUDA Graph cuts WDDM P99 tail latency by **3.5x** (`1.496 → 0.424 ms`). On RTX 3090, **FP16 + CUDA Graph** is the optimal deployment point (`0.29 ms` each, `0.46 μm` alignment error, `100%` confirm verdict match), whereas INT8 PTQ causes 1/50 boundary flip on safety-critical `C` while offering a `12 MB` low-memory fallback for constrained edge SoCs.
+### 3.2 Jetson AGX Orin Full Precision/Latency Matrix (50 warmup, 500 iters; [`orin_phase0_ec_pytorch.json`](./orin_phase0_ec_pytorch.json), [`orin_phase1_cpp_ec.json`](./orin_phase1_cpp_ec.json))
+| Model | Precision | Engine / DevMem | `plr_check` Max Err | `val10` (50f) Mean / Max Err | Fused Pre P50 | Stream P50 (P99) | **Graph P50 (P99)** | Speedup (vs Orin PT) |
+|---|---|---:|---:|---|---:|---:|---:|---:|
+| `E` | Orin PyTorch FP32 (Native) | — | 0.00026 mm | Ref | 0.432 ms | 6.458 (6.972) ms | — | 1.0x |
+| `E` | C++ TRT 10.3 **FP32** | 43.4 / 4.5 MB | 0.00040 mm | 0.13 μm / 0.84 μm | 0.020 ms | 1.936 (2.349) ms | **1.091 (1.345) ms** | 5.92x |
+| **`E`** | **C++ TRT 10.3 FP16 (Recommended)** | **21.9 / 2.3 MB** | **0.00143 mm** | **0.47 μm / 3.69 μm** | **0.027 ms** | 1.822 (2.117) ms | **1.008 (1.066) ms** | **6.41x** |
+| `E` | C++ TRT 10.3 INT8 PTQ | 11.7 / 0.6 MB | 0.04932 mm | 13.0 μm / 82.4 μm | 0.033 ms | 1.441 (1.472) ms | **0.829 (0.898) ms** | 7.79x |
+| `E` | C++ TRT 10.3 INT8 + FP32 Head | 11.5 / 0.6 MB | 0.04932 mm | 13.0 μm / 82.4 μm | 0.031 ms | 1.428 (1.450) ms | **0.822 (0.848) ms** | 7.85x |
+| `C` | Orin PyTorch FP32 (Native) | — | 0.000001 | Ref (50/50) | 0.378 ms | 6.106 (6.943) ms | — | 1.0x |
+| `C` | C++ TRT 10.3 **FP32** | 42.9 / 4.5 MB | 0.00000 | 0.00013 / 0.00233 (50/50) | 0.019 ms | 1.922 (2.353) ms | **1.089 (1.284) ms** | 5.60x |
+| **`C`** | **C++ TRT 10.3 FP16 (Recommended)** | **21.6 / 2.3 MB** | **0.00001** | **0.00041 / 0.00683 (50/50)** | **0.026 ms** | 1.437 (2.068) ms | **0.992 (1.042) ms** | **6.15x** |
+| `C` | C++ TRT 10.3 INT8 PTQ | 11.1 / 0.6 MB | 0.00002 | 0.00336 / 0.05276 (49/50) | 0.031 ms | 1.361 (1.409) ms | **0.804 (1.121) ms** | 7.60x |
+
+**Cross-Platform Engineering Trade-Off**:
+- CUDA Graph cuts tail latency drastically on both OSes: **3.5x P99 reduction** on Windows WDDM (`1.496 → 0.424 ms`) and **~2.0x P99 reduction** on Jetson Linux (`2.117 → 1.066 ms` on `E` FP16; `2.068 → 1.042 ms` on `C` FP16).
+- On both RTX 3090 and Jetson AGX Orin, **FP16 + CUDA Graph** is the optimal operating point (`0.29 ms` on 3090 / `~1.0 ms` on Orin, `0.46–0.47 μm` alignment error, **50/50 (100%)** verdict match on `C`). Consistently across both platforms, INT8 PTQ reproduces the exact same 1/50 boundary flip on safety-critical `C` (`49/50`) while halving engine size to `~11–12 MB`.
 
 ---
 
-## 4. Phase 2: SmolVLA (`B-rel`) End-to-End Acceleration & Progressive Ablation
+## 4. Phase 2: SmolVLA (`B-rel`) End-to-End Acceleration & Cross-Platform Verification
 
 ### 4.1 Architectural & Graph Optimizations
 1. **Static Vision Position Embedding**: Extracted exact 512×512 `position_embedding(static_pos_ids)` once, eliminating HuggingFace's per-frame `bucketize` + boolean masked scatter (unblocking both CUDA Graph capture and ONNX/TRT export) and batching 2 cameras `[2, 3, 512, 512]` into a single SigLIP pass.
 2. **Zero-Loss Prefix Padding Compaction (`177 → 135` tokens, -23.7%)**: For the fixed micro-assembly task prompt (`"Pick and place micro component"`), 42 of 48 language tokens are constant padding (`mask=False`). Compacting them preserves identical `position_ids` (`0..134`) and mathematically identical attention distributions while cutting VLM prefill & all 10 Action Expert KV reads by 24%.
 3. **Odd-Layer Cross-Attention KV Pre-Projection + Dead Layer-15 FFN Pruning**: Moved the 8 odd cross-attention layers' `expert.k_proj / v_proj` from the 10-step denoising loop (80 projections/frame) into the VLM prefix stage (8 projections/frame), and pruned unused layer-15 VLM `o_proj + FFN`.
-4. **Static Prompt / RoPE / Mask / Timestep Caching + Zero-Weight Runtime**: Precomputed constant language embeddings, RoPE `cos/sin`, additive masks, and 10 timestep embeddings into `smolvla_constants.pt`. Runtime loads only 3 `.plan` engines (`667 MB` total) in **0.78 s** with zero HuggingFace/LeRobot model weights in memory.
+4. **Static Prompt / RoPE / Mask / Timestep Caching + Zero-Weight Runtime**: Precomputed constant language embeddings, RoPE `cos/sin`, additive masks, and 10 timestep embeddings into `smolvla_constants.pt`. Runtime loads only 3 `.plan` engines (`~666–667 MB` total) in **0.78 s** (RTX 3090) / **0.58 s** (Orin) with zero HuggingFace/LeRobot model weights in memory.
 5. **Hybrid Subgraph Precision + FP32-RMSNorm Overflow Fix**:
-   - `SigLIP`: **TRT FP16** (`189.4 MB`, `5.53 ms` — 3.3x faster & 2x smaller than BF16).
-   - `Action Expert`: **TRT BF16** (`190.2 MB`, `17.95 ms` stream — 2.4x faster & 2x smaller than FP16 which partially fell back to FP32).
-   - `VLM Prefix`: Naive `FP16+BF16` compressed `572.8 → 287.0 MB` (`2.24 ms`) but triggered **FP16 overflow inside `LlamaRMSNorm` (`Pow/ReduceMean`)** because SmolVLA scales image embeddings by `sqrt(960)=31.0` (`x² > 65,504`), causing `1.59 mm` mean / `10.41 mm` max drift. Pinning **418 / 3,868** RMSNorm/Reduce/Pow/Sqrt layers to `FP32` via TensorRT `OBEY_PRECISION_CONSTRAINTS` completely eliminated the overflow (`1.59 mm → 0.0287 mm`) with **zero latency cost** (`16.09 → 16.07 ms`).
+   - `SigLIP`: **TRT FP16** (`189 MB` — 3.3x faster & 2x smaller than BF16).
+   - `Action Expert`: **TRT BF16** (`190 MB` — 2.4x faster & 2x smaller than FP16 which partially fell back to FP32).
+   - `VLM Prefix`: Naive `FP16+BF16` compressed `572.8 → 287.0 MB` but triggered **FP16 overflow inside `LlamaRMSNorm` (`Pow/ReduceMean`)** because SmolVLA scales image embeddings by `sqrt(960)=31.0` (`x² > 65,504`), causing `1.59 mm` mean / `10.41 mm` max drift. Pinning **418** RMSNorm/Reduce/Pow/Sqrt layers to `FP32` via TensorRT `OBEY_PRECISION_CONSTRAINTS` completely eliminated the overflow (`1.59 mm → 28.7 μm` on 3090, `30.4 μm` on Orin) with **zero latency cost**.
 
-### 4.2 Progressive Ablation Table (`val10` 50 real frames = 2,500 action steps vs Phase 0 reference)
+### 4.2 RTX 3090 Progressive Ablation Table (`val10` 50 real frames = 2,500 action steps)
 | Stage / Config | Load (s) | VRAM (MB) | P50 (ms) | P99 (ms) | FPS (Hz) | Speedup | `xyz` Mean / P99 / Max Err (mm) | Gripper Mean / Max Err (mm) |
 |---|---:|---:|---:|---:|---:|---:|---|---|
 | **P0: Official PyTorch Eager Baseline** | 77.94 | 1,116 | 511.07 | 587.27 | 1.96 | 1.0x | Ref (`0.00000`) | Ref (`0.0000`) |
@@ -95,7 +124,23 @@ Zero-Python C++17 executable ([`cpp/`](../cpp/), CMake + Ninja, MSVC 14.40 + CUD
 | *T6-raw: Hybrid TRT (unconstrained FP16 RMSNorm — FAIL)* | 0.79 | 776 | 16.09 | 16.24 | 62.1 | 31.8x | *1.5936 / 8.2621 / 10.4099 (overflow!)* | *4.6764 / 22.6852* |
 | **T6-verified: Hybrid TRT + FP32-RMSNorm + Full Graph** | **0.78** | **776** | **16.07** | **16.30** | **62.2** | **31.8x** | **0.0287 / 0.1765 / 0.4214** | **0.0520 / 1.5558** |
 
-### 4.3 Nsight Systems Before vs After
+### 4.3 Jetson AGX Orin Native TensorRT 10.3 Verification ([`orin_phase2_trt_smolvla.json`](./orin_phase2_trt_smolvla.json))
+
+Built directly on Orin (`SM 8.7`, TensorRT `10.3.0`) from the same 3 static ONNX subgraphs (`siglip_b2_fp16.plan`: `188.85 MB` / `46.8 s`; `action_expert_step_135_bf16.plan`: `190.02 MB` / `88.4 s`; `vlm_prefix_135_fp16_fp32norm.plan`: `287.02 MB` / `94.6 s`, pinning `418 / 3,805` RMSNorm/Reduce/Pow layers to FP32; total `.plan` disk size **`665.89 MB`**):
+
+| Configuration (Jetson AGX Orin `MAXN`, 15 warmup + 100 iters) | Cold Load | Engine Disk | P50 (ms) | P99 (ms) | FPS (Hz) | `xyz` Mean / P99 / Max Err (mm) | Gripper Mean / Max Err (mm) |
+|---|---:|---:|---:|---:|---:|---|---|
+| `O1`: Hybrid TRT 10.3 + FP32-RMSNorm (Async Stream) | 0.657 s | 665.89 MB | 53.86 | 54.33 | 18.57 | 0.0304 / 0.1888 / 1.1335 | 0.0561 / 2.2642 |
+| **`O2`: Hybrid TRT 10.3 + FP32-RMSNorm + Full CUDA Graph** | **0.575 s** | **665.89 MB** | **47.43** | **48.75** | **21.09** | **0.0304 / 0.1888 / 1.1335** | **0.0561 / 2.2642** |
+
+- **Orin Per-Stage Breakdown (`O1` Stream P50)**: `h2d_pre 0.82 ms` → `siglip_trt 20.97 ms` → `vlm_prefix_trt 5.10 ms` → `denoise_10steps_trt 26.80 ms` → `post_d2h 0.03 ms` (`53.86 ms` E2E); Full CUDA Graph (`O2`) cuts E2E latency by **11.9%** (`53.86 → 47.43 ms`, **21.09 Hz**).
+- **Orin Steady-State `tegrastats` Telemetry (`O2`, 9 samples @ 500 ms)**:
+  - GPU Utilization: **`GR3D_FREQ 99%`** (fully compute-saturated)
+  - Thermal: **`gpu@40.7–41.8 °C`**, `cpu@40.4–41.2 °C`, `tj@40.8–41.8 °C` (vs idle `gpu@31.3 °C`)
+  - Power Rails: **`VDD_GPU_SOC 33.9–35.3 W`** (avg **`34.7 W`**), `VDD_CPU_CV 0.38 W`, `VIN_SYS_5V0 ~8.9 W` (~`44 W` combined rails vs `~6 W` idle)
+  - Unified Memory Note: Jetson uses unified LPDDR5 RAM (`RAM 8,840–8,841 / 62,828 MB` under `O2` vs `4,462 MB` idle); `torch.cuda.mem_get_info()` reflects OS page-cache fluctuations rather than isolated discrete VRAM, so engine footprint is reported via serialized `.plan` size (`665.89 MB`) and `tegrastats` system RAM.
+
+### 4.4 Nsight Systems Before vs After (RTX 3090)
 | Hardware Metric | Phase 0 Baseline | Phase 2 Verified Hybrid TRT + Graph |
 |---|---|---|
 | Steady-state launches per `B-rel` frame | ~13,000+ `cudaLaunchKernel` (62.6% of CUDA API time) | **1 `cudaGraphLaunch` / frame** |
