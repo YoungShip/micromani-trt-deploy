@@ -1,6 +1,6 @@
 # MicroMani PLR-v4 Dual-Platform TensorRT 10.x & CUDA Benchmark Report
 
-> **Dates**: 2026-12-16 (RTX 3090) & 2026-12-17 (Jetson AGX Orin)  
+> **Dates**: 2026-12-16 (RTX 3090) & 2026-12-17–18 (Jetson AGX Orin)  
 > **Platform 1 (Workstation IPC)**: NVIDIA GeForce RTX 3090 (24 GiB, Ampere SM 8.6, Driver 560.94, Windows x64), TensorRT `10.7.0.23` (CUDA 12.6), CUDA Toolkit 12.1 (`nvcc` SM 8.6), VS 2022 MSVC 14.40 (C++17), PyTorch `2.10.0+cu126`, ONNX Runtime `1.23.2`, Nsight Systems `2023.1.2`  
 > **Platform 2 (Embedded Edge SoC)**: NVIDIA Jetson AGX Orin Developer Kit (64 GB Unified LPDDR5, Ampere SM 8.7, `MAXN` mode, Ubuntu 22.04.5 LTS aarch64, L4T R36.5.0), TensorRT `10.3.0`, CUDA `12.6` (`nvcc 12.6.68` SM 8.7), GCC `11.4.0` (C++17), CMake `3.22.1`, PyTorch `2.5.0a0+872d972e41.nv24.08`  
 > **Evaluation Scope**: **Offline GPU inference & numerical parity benchmark only** — zero live robot arm/gripper actuation.  
@@ -31,9 +31,9 @@
 | **`E`** (INT8 + FP32 Head) | 6.458 ms | **C++17 TRT 10.3 INT8 PTQ (FP32 head) + Fused CUDA + Graph** | **0.822 ms** | **0.848 ms** | **1,216 Hz** | **7.85x** | 11.5 MB eng / 0.56 MB dev | `val10` mean 13.0 μm, max 82.4 μm |
 | **`C`** (`confirm_full`) | 6.106 ms (P99 6.943 ms) | **C++17 TRT 10.3 FP16 + Fused CUDA Kernel + Graph** | **0.992 ms** | **1.042 ms** | **1,008 Hz** | **6.15x** | 21.6 MB eng / 2.25 MB dev | `val10` **50/50 (100%)** verdict match, max Δp 0.0068 |
 | **`C`** (INT8 PTQ) | 6.106 ms | **C++17 TRT 10.3 INT8 PTQ + Fused CUDA + Graph** | **0.804 ms** | **1.121 ms** | **1,244 Hz** | **7.60x** | 11.1 MB eng / 0.56 MB dev | `val10` 49/50 verdict match, max Δp 0.0528 |
-| **`B-rel`** (SmolVLA 403M, 10-step Flow Matching) | *(Zero HF/LeRobot stack on edge)* | **Hybrid TRT 10.3 (SigLIP FP16 + VLM FP16/BF16 FP32-RMSNorm + Expert BF16) + Full CUDA Graph** | **47.43 ms** | **48.75 ms** | **21.09 Hz** | **-11.9% vs Stream** *(53.86 ms)* | **665.9 MB** `.plan` (**0.58 s** load); `GR3D 99%`, `~41°C`, `~34.7 W` GPU+SoC | `val10` 50f (2,500 steps) `xyz` mean **30.4 μm**, P99 **0.189 mm**, max **1.134 mm** |
+| **`B-rel`** (SmolVLA 403M, 10-step Flow Matching) | 548.05 ms (P99 556.93 ms, 1.82 Hz) | **Hybrid TRT 10.3 (SigLIP FP16 + VLM FP16/BF16 FP32-RMSNorm + Expert BF16) + Full CUDA Graph** | **47.43 ms** | **48.75 ms** | **21.09 Hz** | **11.56x** *(12.9x vs BF16 eager)* | **665.9 MB** `.plan` (**0.58 s** vs 23.04 s load, **40.1x**); `GR3D ~55% → 99%`, `~41°C`, `~34.7 W` GPU+SoC | `val10` 50f (2,500 steps) `xyz` mean **30.4 μm**, P99 **0.189 mm**, max **1.134 mm** |
 
-> **Methodology Note**: We strictly avoid cross-hardware speedup ratios (e.g., never dividing RTX 3090 PyTorch latency by Orin TRT latency). Orin speedups for `E` (`6.41x`) and `C` (`6.15x`) compare against Orin's own native PyTorch baseline ([`orin_phase0_ec_pytorch.json`](./orin_phase0_ec_pytorch.json)); for SmolVLA on Orin, we deploy zero HuggingFace/LeRobot dependencies and report absolute edge latency (`47.43 ms / 21.09 Hz`) and Stream-vs-Graph gain.
+> **Methodology Note**: We strictly avoid cross-hardware speedup ratios (e.g., never dividing RTX 3090 PyTorch latency by Orin TRT latency). Every model (`E`, `C`, and `B-rel` SmolVLA) now has its own **same-hardware native PyTorch Eager baseline** on both RTX 3090 (`31.8x` / `15.7x` / `15.0x`) and Jetson AGX Orin (`11.56x` / `6.41x` / `6.15x`; see [`orin_phase0_ec_pytorch.json`](./orin_phase0_ec_pytorch.json) and [`orin_phase0_smolvla_pytorch.json`](./orin_phase0_smolvla_pytorch.json)).
 
 ---
 
@@ -124,21 +124,24 @@ Zero-Python C++17 executable ([`cpp/`](../cpp/)) compiled natively on both Windo
 | *T6-raw: Hybrid TRT (unconstrained FP16 RMSNorm — FAIL)* | 0.79 | 776 | 16.09 | 16.24 | 62.1 | 31.8x | *1.5936 / 8.2621 / 10.4099 (overflow!)* | *4.6764 / 22.6852* |
 | **T6-verified: Hybrid TRT + FP32-RMSNorm + Full Graph** | **0.78** | **776** | **16.07** | **16.30** | **62.2** | **31.8x** | **0.0287 / 0.1765 / 0.4214** | **0.0520 / 1.5558** |
 
-### 4.3 Jetson AGX Orin Native TensorRT 10.3 Verification ([`orin_phase2_trt_smolvla.json`](./orin_phase2_trt_smolvla.json))
+### 4.3 Jetson AGX Orin Native PyTorch Baseline vs TensorRT 10.3 Verification ([`orin_phase0_smolvla_pytorch.json`](./orin_phase0_smolvla_pytorch.json), [`orin_phase2_trt_smolvla.json`](./orin_phase2_trt_smolvla.json))
 
-Built directly on Orin (`SM 8.7`, TensorRT `10.3.0`) from the same 3 static ONNX subgraphs (`siglip_b2_fp16.plan`: `188.85 MB` / `46.8 s`; `action_expert_step_135_bf16.plan`: `190.02 MB` / `88.4 s`; `vlm_prefix_135_fp16_fp32norm.plan`: `287.02 MB` / `94.6 s`, pinning `418 / 3,805` RMSNorm/Reduce/Pow layers to FP32; total `.plan` disk size **`665.89 MB`**):
+We measured the exact production SmolVLA (`B-rel`) PyTorch Eager baseline natively on Jetson AGX Orin (`O0`, VLM BF16 + Action Expert FP32, verified `0.000000` decomposed-vs-official diff and `22.0 μm` mean parity vs RTX 3090 Phase 0; plus `O0b`, native BF16 eager), then built the 3 static ONNX subgraphs natively on Orin (`SM 8.7`, TensorRT `10.3.0`: `siglip_b2_fp16.plan` `188.85 MB` / `46.8 s`; `action_expert_step_135_bf16.plan` `190.02 MB` / `88.4 s`; `vlm_prefix_135_fp16_fp32norm.plan` `287.02 MB` / `94.6 s`, pinning `418 / 3,805` RMSNorm/Reduce/Pow layers to FP32; total `.plan` disk size **`665.89 MB`**):
 
-| Configuration (Jetson AGX Orin `MAXN`, 15 warmup + 100 iters) | Cold Load | Engine Disk | P50 (ms) | P99 (ms) | FPS (Hz) | `xyz` Mean / P99 / Max Err (mm) | Gripper Mean / Max Err (mm) |
-|---|---:|---:|---:|---:|---:|---|---|
-| `O1`: Hybrid TRT 10.3 + FP32-RMSNorm (Async Stream) | 0.657 s | 665.89 MB | 53.86 | 54.33 | 18.57 | 0.0304 / 0.1888 / 1.1335 | 0.0561 / 2.2642 |
-| **`O2`: Hybrid TRT 10.3 + FP32-RMSNorm + Full CUDA Graph** | **0.575 s** | **665.89 MB** | **47.43** | **48.75** | **21.09** | **0.0304 / 0.1888 / 1.1335** | **0.0561 / 2.2642** |
+| Configuration (Jetson AGX Orin `MAXN`) | Cold Load | Alloc / `.plan` | P50 (ms) | P99 (ms) | FPS (Hz) | Speedup (Same-HW) | `xyz` Mean / P99 / Max Err (mm) | Gripper Mean / Max Err (mm) |
+|---|---:|---:|---:|---:|---:|---:|---|---|
+| **`O0`: Orin PyTorch Eager Baseline (Prod FP32 Expert)** | 23.04 s | 1,115 MB alloc | 548.05 | 556.93 | 1.82 | 1.0x | 0.0220 / 0.1709 / 0.7014 *(vs 3090 ref)* | — |
+| `O0b`: Orin PyTorch Eager BF16 (ARM launch-bound proof) | 22.09 s | 925 MB alloc | 613.67 | 635.56 | 1.63 | 0.89x | 0.0219 / 0.1729 / 0.7019 *(vs 3090 ref)* | — |
+| `O1`: Hybrid TRT 10.3 + FP32-RMSNorm (Async Stream) | 0.657 s | 665.89 MB `.plan` | 53.86 | 54.33 | 18.57 | 10.18x | 0.0304 / 0.1888 / 1.1335 | 0.0561 / 2.2642 |
+| **`O2`: Hybrid TRT 10.3 + FP32-RMSNorm + Full CUDA Graph** | **0.575 s** | **665.89 MB `.plan`** | **47.43** | **48.75** | **21.09** | **11.56x** *(12.94x vs O0b)* | **0.0304 / 0.1888 / 1.1335** | **0.0561 / 2.2642** |
 
-- **Orin Per-Stage Breakdown (`O1` Stream P50)**: `h2d_pre 0.82 ms` → `siglip_trt 20.97 ms` → `vlm_prefix_trt 5.10 ms` → `denoise_10steps_trt 26.80 ms` → `post_d2h 0.03 ms` (`53.86 ms` E2E); Full CUDA Graph (`O2`) cuts E2E latency by **11.9%** (`53.86 → 47.43 ms`, **21.09 Hz**).
-- **Orin Steady-State `tegrastats` Telemetry (`O2`, 9 samples @ 500 ms)**:
-  - GPU Utilization: **`GR3D_FREQ 99%`** (fully compute-saturated)
-  - Thermal: **`gpu@40.7–41.8 °C`**, `cpu@40.4–41.2 °C`, `tj@40.8–41.8 °C` (vs idle `gpu@31.3 °C`)
-  - Power Rails: **`VDD_GPU_SOC 33.9–35.3 W`** (avg **`34.7 W`**), `VDD_CPU_CV 0.38 W`, `VIN_SYS_5V0 ~8.9 W` (~`44 W` combined rails vs `~6 W` idle)
-  - Unified Memory Note: Jetson uses unified LPDDR5 RAM (`RAM 8,840–8,841 / 62,828 MB` under `O2` vs `4,462 MB` idle); `torch.cuda.mem_get_info()` reflects OS page-cache fluctuations rather than isolated discrete VRAM, so engine footprint is reported via serialized `.plan` size (`665.89 MB`) and `tegrastats` system RAM.
+- **Orin Stage Breakdown — Before (`O0` PyTorch Eager) vs After (`O1`/`O2` Hybrid TRT)**:
+  - `O0` PyTorch Eager P50 (`548.05 ms`): `s1_cpu_pre_h2d 4.48 ms (0.8%)` → `s2_prepare 0.97 ms (0.2%)` → `s3_siglip_vision 67.32 ms (12.3%)` → `s4_prefix_asm 1.30 ms (0.2%)` → `s5_vlm_prefix 48.71 ms (8.9%)` → **`s6_denoise_10steps 422.94 ms (77.2%)`** → `s7_post_d2h 1.89 ms (0.3%)`. Just like RTX 3090 `A2`, switching eager PyTorch to BF16 (`O0b`) on ARM is **slower** (`548.05 → 613.67 ms`) because extra cast/dispatch overhead worsens severe ARM CPU kernel launch starvation.
+  - `O1` Hybrid TRT Stream P50 (`53.86 ms`, **10.18x**): `h2d_pre 0.82 ms` → `siglip_trt 20.97 ms` (**3.2x**) → `vlm_prefix_trt 5.10 ms` (**9.6x**) → `denoise_10steps_trt 26.80 ms` (**15.8x**) → `post_d2h 0.03 ms`; Full CUDA Graph (`O2`) cuts another **11.9%** (`53.86 → 47.43 ms`, **21.09 Hz**, **11.56x** overall, **40.1x** faster cold load `23.04 s → 0.575 s`).
+- **Orin `tegrastats` Hardware Proof — ARM Launch-Bound (`O0`) → GPU Compute-Saturated (`O2`)**:
+  - **Before (`O0` PyTorch Eager, 8 samples @ 1 s)**: `GR3D_FREQ` stalled at **`42%–62%`** (mostly `53%–62%`, avg `VDD_GPU_SOC 9.35 W`), while a single ARM Cortex-A78AE core stayed pinned at **`78%–94%@2201 MHz`** (`VDD_CPU_CV 2.66 W`, `gpu@36.0–36.9 °C`, `RAM 6,819–6,822 / 62,828 MB`). Under `O0b` BF16 eager, `GR3D_FREQ` dropped even further to `31%–52%` (`VDD_GPU_SOC 6.09 W`).
+  - **After (`O2` Hybrid TRT + Full CUDA Graph, 9 samples @ 500 ms)**: GPU utilization jumps to **`GR3D_FREQ 99%`** (fully compute-saturated), `VDD_GPU_SOC` rises to **`33.9–35.3 W`** (avg **`34.7 W`**), while `VDD_CPU_CV` drops **7x** (`2.66 W → 0.38 W`), `VIN_SYS_5V0 ~8.9 W` (~`44 W` combined rails vs `~6 W` idle), and thermals stay cool at **`gpu@40.7–41.8 °C`** (`cpu@40.4–41.2 °C`, `tj@40.8–41.8 °C`).
+  - Unified Memory Note: Jetson uses unified LPDDR5 RAM (`RAM 8,840–8,841 / 62,828 MB` under `O2` vs `4,462 MB` idle); `torch.cuda.mem_get_info()` reflects OS page-cache fluctuations rather than isolated discrete VRAM, so engine footprint is reported via serialized `.plan` size (`665.89 MB`), PyTorch `peak_cuda_alloc_MB` (`1,115 MB`), and `tegrastats` system RAM.
 
 ### 4.4 Nsight Systems Before vs After (RTX 3090)
 | Hardware Metric | Phase 0 Baseline | Phase 2 Verified Hybrid TRT + Graph |
